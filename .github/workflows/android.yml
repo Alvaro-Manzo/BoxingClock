@@ -33,8 +33,14 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # The ubuntu runner already ships the Android SDK; just make sure the
+      # platform/build-tools for compileSdk 36 are installed.
+      - name: Install Android SDK packages (platform 36)
+        run: |
+          sdk_manager="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -name sdkmanager -type f | head -n1)"
+          echo "Using sdkmanager: ${sdk_manager}"
+          yes | "${sdk_manager}" --licenses >/dev/null || true
+          "${sdk_manager}" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Set up Gradle (cache)
         uses: gradle/actions/setup-gradle@v4
@@ -68,8 +74,14 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # The ubuntu runner already ships the Android SDK; just make sure the
+      # platform/build-tools for compileSdk 36 are installed.
+      - name: Install Android SDK packages (platform 36)
+        run: |
+          sdk_manager="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -name sdkmanager -type f | head -n1)"
+          echo "Using sdkmanager: ${sdk_manager}"
+          yes | "${sdk_manager}" --licenses >/dev/null || true
+          "${sdk_manager}" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Set up Gradle (cache)
         uses: gradle/actions/setup-gradle@v4
