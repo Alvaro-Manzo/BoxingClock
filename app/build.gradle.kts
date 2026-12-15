@@ -33,7 +33,11 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            // Only attach the config when a keystore is configured: an empty
+            // signingConfig fails packageRelease on AGP 9.
+            if (!System.getenv("RELEASE_KEYSTORE_FILE").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
