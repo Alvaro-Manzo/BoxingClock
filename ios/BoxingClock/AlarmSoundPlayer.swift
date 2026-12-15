@@ -113,9 +113,9 @@ final class AlarmSoundPlayer: NSObject, SoundPlaying, AVAudioPlayerDelegate {
             self.current?.stop()
             self.current = nil
 
-            // 0.9s apart — like Android, strikes overlap the previous ring.
+            // 0.3s apart — like Android, rapid real-bell rhythm.
             for strike in 0..<strikes {
-                sessionQueue.asyncAfter(deadline: .now() + 0.9 * Double(strike)) { [weak self] in
+                sessionQueue.asyncAfter(deadline: .now() + 0.3 * Double(strike)) { [weak self] in
                     guard let self, self.bellGeneration == generation,
                           let player = try? AVAudioPlayer(contentsOf: url) else { return }
                     player.delegate = self

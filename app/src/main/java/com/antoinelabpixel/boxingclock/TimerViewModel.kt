@@ -260,8 +260,8 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     companion object {
-        // Bell decay is still audible at ~0.9s; striking there reads as a
-        // distinct second/third ring instead of one long ring.
-        const val BELL_INTERVAL_MS = 900L
+        // Rapid real-bell rhythm: 0.3s between strikes, so 2-3 strikes land
+        // in under a second and cut through gym noise.
+        const val BELL_INTERVAL_MS = 300L
     }
 }
