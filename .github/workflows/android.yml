@@ -1,0 +1,118 @@
+name: Android
+
+# CI: every push / PR builds the app and runs the unit tests.
+# Release: push a tag matching versionName (e.g. v1.0.5 for versionName "1.0.5")
+# and a GitHub Release is published on this repo with the APKs attached.
+#
+# Optional signing: add the repository secrets RELEASE_KEYSTORE_B64 (base64
+# keystore), RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS and
+# RELEASE_KEY_PASSWORD to get a signed release APK. Without them the release
+# APK is unsigned (a signed debug APK is attached alongside).
+
+on:
+  push:
+    branches: [main, "feat/**"]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test & build (debug)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --console=plain
+
+      - name: Assemble debug APK
+        run: ./gradlew assembleDebug --console=plain
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BoxingClock-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  release:
+    name: Release (tag)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      # The tag must match versionName in app/build.gradle.kts (v1.0.5 -> "1.0.5").
+      - name: Check tag matches versionName
+        run: |
+          version_name=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d'"' -f2)
+          expected="v${version_name}"
+          if [ "${GITHUB_REF_NAME}" != "${expected}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match versionName ${version_name} (expected ${expected})"
+            exit 1
+          fi
+
+      # Decode the signing keystore only when the secret is configured.
+      - name: Decode release keystore (optional signing)
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -n "${RELEASE_KEYSTORE_B64}" ]; then
+            echo "${RELEASE_KEYSTORE_B64}" | base64 --decode > "${RUNNER_TEMP}/release.keystore"
+            echo "RELEASE_KEYSTORE_FILE=${RUNNER_TEMP}/release.keystore" >> "${GITHUB_ENV}"
+          else
+            echo "No RELEASE_KEYSTORE_B64 secret — release APK will be unsigned."
+          fi
+
+      - name: Assemble release + debug APKs
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease assembleDebug --console=plain
+
+      - name: Stage APKs for release
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/BoxingClock-debug.apk
+          release_apk=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          cp "${release_apk}" dist/BoxingClock-release.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
+          fail_on_unmatched_files: true
+          generate_release_notes: true

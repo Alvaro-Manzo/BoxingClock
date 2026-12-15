@@ -170,7 +170,7 @@ final class TimerViewModel {
         switch timerState.currentPhase {
 
         case .preparation:
-            playBell()
+            playBells(count: settings.startBellCount)
             timerState.currentPhase = .work
             timerState.currentRound = 1
             timerState.timeRemaining = settings.workTime
@@ -183,7 +183,7 @@ final class TimerViewModel {
             let totalRounds = settings.rounds == 0 ? Int.max : settings.rounds
 
             if timerState.currentRound < totalRounds {
-                playBell()
+                playBells(count: settings.endBellCount)
                 timerState.currentPhase = .rest
                 timerState.timeRemaining = settings.restTime
                 timerState.totalPhaseTime = settings.restTime
@@ -196,7 +196,7 @@ final class TimerViewModel {
             }
 
         case .rest:
-            playBell()
+            playBells(count: settings.startBellCount)
             timerState.currentPhase = .work
             timerState.currentRound += 1
             timerState.timeRemaining = settings.workTime
@@ -210,9 +210,9 @@ final class TimerViewModel {
 
     // MARK: - Sounds
 
-    private func playBell() {
+    private func playBells(count: Int) {
         guard settings.bellEnabled, !isMuted else { return }
-        soundPlayer.playBell()
+        soundPlayer.playBell(count: count)
     }
 
     private func playClapper() {

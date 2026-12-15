@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antoinelabpixel.boxingclock.model.TimerSettings
+import com.antoinelabpixel.boxingclock.ui.components.BellsPicker
 import com.antoinelabpixel.boxingclock.ui.components.RoundsPicker
 import com.antoinelabpixel.boxingclock.ui.components.TimePicker
 
@@ -27,6 +28,8 @@ fun SettingEditScreen(
         "work" -> "Work"
         "rest" -> "Rest"
         "rounds" -> "Rounds"
+        "startBells" -> "Bells at round start"
+        "endBells" -> "Bells at round end"
         else -> ""
     }
 
@@ -47,6 +50,8 @@ fun SettingEditScreen(
     var minutes by remember { mutableIntStateOf(initialMinutes) }
     var seconds by remember { mutableIntStateOf(initialSeconds) }
     var rounds by remember { mutableIntStateOf(settings.rounds) }
+    var startBellCount by remember { mutableIntStateOf(settings.startBellCount) }
+    var endBellCount by remember { mutableIntStateOf(settings.endBellCount) }
 
     Scaffold(
         topBar = {
@@ -81,6 +86,16 @@ fun SettingEditScreen(
                         rounds = rounds,
                         onRoundsChange = { rounds = it }
                     )
+                    "startBells" -> BellsPicker(
+                        label = "Bells at round start",
+                        count = startBellCount,
+                        onCountChange = { startBellCount = it }
+                    )
+                    "endBells" -> BellsPicker(
+                        label = "Bells at round end",
+                        count = endBellCount,
+                        onCountChange = { endBellCount = it }
+                    )
                 }
 
                 Button(
@@ -90,6 +105,8 @@ fun SettingEditScreen(
                             "work" -> settings.copy(workTime = minutes * 60 + seconds)
                             "rest" -> settings.copy(restTime = minutes * 60 + seconds)
                             "rounds" -> settings.copy(rounds = rounds)
+                            "startBells" -> settings.copy(startBellCount = startBellCount)
+                            "endBells" -> settings.copy(endBellCount = endBellCount)
                             else -> settings
                         }
                         onSettingsChange(newSettings)

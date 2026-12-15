@@ -23,6 +23,8 @@ class SettingsRepository(private val context: Context) {
         fun restKey(i: Int) = intPreferencesKey("preset_${i}_rest")
         fun roundsKey(i: Int) = intPreferencesKey("preset_${i}_rounds")
         fun bellKey(i: Int) = booleanPreferencesKey("preset_${i}_bell")
+        fun startBellCountKey(i: Int) = intPreferencesKey("preset_${i}_start_bell_count")
+        fun endBellCountKey(i: Int) = intPreferencesKey("preset_${i}_end_bell_count")
         fun endBellKey(i: Int) = booleanPreferencesKey("preset_${i}_end_bell")
         fun clapperKey(i: Int) = booleanPreferencesKey("preset_${i}_clapper")
         fun thirtySecondsKey(i: Int) = booleanPreferencesKey("preset_${i}_thirty_seconds")
@@ -41,6 +43,8 @@ class SettingsRepository(private val context: Context) {
                 restTime = prefs[restKey(i)] ?: defaults.restTime,
                 rounds = prefs[roundsKey(i)] ?: defaults.rounds,
                 bellEnabled = prefs[bellKey(i)] ?: defaults.bellEnabled,
+                startBellCount = (prefs[startBellCountKey(i)] ?: defaults.startBellCount).coerceIn(1, 5),
+                endBellCount = (prefs[endBellCountKey(i)] ?: defaults.endBellCount).coerceIn(1, 5),
                 endBellEnabled = prefs[endBellKey(i)] ?: defaults.endBellEnabled,
                 clapperEnabled = prefs[clapperKey(i)] ?: defaults.clapperEnabled,
                 thirtySecondsEnabled = prefs[thirtySecondsKey(i)] ?: defaults.thirtySecondsEnabled
@@ -55,6 +59,8 @@ class SettingsRepository(private val context: Context) {
             prefs[restKey(index)] = settings.restTime
             prefs[roundsKey(index)] = settings.rounds
             prefs[bellKey(index)] = settings.bellEnabled
+            prefs[startBellCountKey(index)] = settings.startBellCount.coerceIn(1, 5)
+            prefs[endBellCountKey(index)] = settings.endBellCount.coerceIn(1, 5)
             prefs[endBellKey(index)] = settings.endBellEnabled
             prefs[clapperKey(index)] = settings.clapperEnabled
             prefs[thirtySecondsKey(index)] = settings.thirtySecondsEnabled

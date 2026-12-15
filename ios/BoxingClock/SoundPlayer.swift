@@ -6,7 +6,8 @@ protocol SoundPlaying: AnyObject {
     /// Playback volume, 0.0–1.0 — never the system volume.
     var volume: Float { get set }
 
-    func playBell()
+    /// Strike the bell `count` times (round-start / round-end sequences).
+    func playBell(count: Int)
     func playClapper()
     func playThirtySeconds()
     func playEndRounds()
@@ -17,7 +18,7 @@ protocol SoundPlaying: AnyObject {
 final class NullSoundPlayer: SoundPlaying {
     var volume: Float = 1.0
 
-    func playBell() {}
+    func playBell(count: Int) {}
     func playClapper() {}
     func playThirtySeconds() {}
     func playEndRounds() {}

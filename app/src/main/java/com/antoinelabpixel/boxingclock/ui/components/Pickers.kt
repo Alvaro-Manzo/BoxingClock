@@ -155,6 +155,26 @@ fun TimePicker(
 }
 
 @Composable
+fun BellsPicker(
+    label: String,
+    count: Int,
+    onCountChange: (Int) -> Unit
+) {
+    // 1..5 bell strikes at a phase transition
+    val items = (1..5).map { it.toString() }
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+        WheelPicker(
+            items = items,
+            initialIndex = count.coerceIn(1, 5) - 1,
+            onSelectionChanged = { index -> onCountChange(index + 1) },
+            modifier = Modifier.width(100.dp)
+        )
+    }
+}
+
+@Composable
 fun RoundsPicker(
     rounds: Int,
     onRoundsChange: (Int) -> Unit

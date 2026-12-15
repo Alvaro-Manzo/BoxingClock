@@ -174,6 +174,21 @@ fun SettingsScreen(
                 )
             }
             HorizontalDivider()
+            // Bell counts per transition — inert while the Bell toggle above is off
+            SettingRow(
+                label = "Bells at round start",
+                value = "${settings.startBellCount}",
+                enabled = settings.bellEnabled,
+                onClick = { onSettingClick("startBells") }
+            )
+            HorizontalDivider()
+            SettingRow(
+                label = "Bells at round end",
+                value = "${settings.endBellCount}",
+                enabled = settings.bellEnabled,
+                onClick = { onSettingClick("endBells") }
+            )
+            HorizontalDivider()
             // End bell toggle
             Row(
                 modifier = Modifier
@@ -245,17 +260,18 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingRow(label: String, value: String, onClick: () -> Unit) {
+private fun SettingRow(label: String, value: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val alpha = if (enabled) 1f else 0.38f
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text(value, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
+        Text(label, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
+        Text(value, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary.copy(alpha = alpha))
     }
 }
 

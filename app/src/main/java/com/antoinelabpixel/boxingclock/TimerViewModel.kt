@@ -43,7 +43,11 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleMute() { _isMuted.value = !_isMuted.value }
 
     private var timerJob: Job? = null
+    private var bellJob: Job? = null
     private var mediaPlayer: MediaPlayer? = null
+    // One player per bell strike so strikes overlap the previous ring's decay
+    // instead of cutting it (bell.ogg rings for ~4s, audibly ~1.5s).
+    private val bellPlayers = mutableListOf<MediaPlayer>()
     private var clapperPlayed = false
     private var thirtySecondsPlayed = false
 
@@ -93,10 +97,14 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
     fun pauseTimer() {
         _timerState.value = _timerState.value.copy(isRunning = false)
         timerJob?.cancel()
+        // Stop further bell strikes; the current ring is left to decay.
+        bellJob?.cancel()
+        bellJob = null
     }
 
     fun resetTimer() {
         pauseTimer()
+        stopBellPlayers()
         val sets = _settings.value
         _timerState.value = TimerState(
             currentPhase = Phase.PREPARATION,
@@ -142,7 +150,7 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
 
         when (state.currentPhase) {
             Phase.PREPARATION -> {
-                if (sets.bellEnabled) playBell()
+                if (sets.bellEnabled) playBellTimes(sets.startBellCount)
                 _timerState.value = state.copy(
                     currentPhase = Phase.WORK,
                     currentRound = 1,
@@ -156,7 +164,7 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
                 val totalRounds = if (sets.rounds == 0) Int.MAX_VALUE else sets.rounds
 
                 if (state.currentRound < totalRounds) {
-                    if (sets.bellEnabled) playBell()
+                    if (sets.bellEnabled) playBellTimes(sets.endBellCount)
                     _timerState.value = state.copy(
                         currentPhase = Phase.REST,
                         timeRemaining = sets.restTime,
@@ -168,7 +176,7 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             Phase.REST -> {
-                if (sets.bellEnabled) playBell()
+                if (sets.bellEnabled) playBellTimes(sets.startBellCount)
                 _timerState.value = state.copy(
                     currentPhase = Phase.WORK,
                     currentRound = state.currentRound + 1,
@@ -183,6 +191,10 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun playSound(resId: Int) {
         if (_isMuted.value) return
+        // A non-bell cue cuts any bell sequence, as before.
+        bellJob?.cancel()
+        bellJob = null
+        stopBellPlayers()
         try {
             mediaPlayer?.release()
             mediaPlayer = MediaPlayer.create(getApplication(), resId, alarmAudioAttributes, 0)
@@ -192,14 +204,64 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Plays [count] bell strikes, [BELL_INTERVAL_MS] apart, without blocking
+     * the timer: the phase has already advanced and strikes ring over it.
+     */
+    private fun playBellTimes(count: Int) {
+        bellJob?.cancel()
+        stopBellPlayers()
+        bellJob = viewModelScope.launch {
+            repeat(count.coerceIn(1, 5)) { index ->
+                if (_isMuted.value) return@launch
+                playBellStrike()
+                if (index < count - 1) delay(BELL_INTERVAL_MS)
+            }
+        }
+    }
+
+    private fun playBellStrike() {
+        try {
+            val player = MediaPlayer.create(getApplication(), R.raw.bell, alarmAudioAttributes, 0)
+                ?: return
+            bellPlayers.add(player)
+            player.setOnCompletionListener {
+                bellPlayers.remove(it)
+                it.release()
+            }
+            player.start()
+        } catch (e: Exception) {
+            // Handle error silently
+        }
+    }
+
+    private fun stopBellPlayers() {
+        bellPlayers.forEach {
+            try {
+                it.stop()
+            } catch (e: Exception) {
+                // Already stopped/released — releasing below is enough.
+            }
+            it.release()
+        }
+        bellPlayers.clear()
+    }
+
     private fun playThirtySeconds() = playSound(R.raw.thirty_seconds)
     private fun playClapper() = playSound(R.raw.clapper)
-    private fun playBell() = playSound(R.raw.bell)
     private fun playEndRounds() = playSound(R.raw.end)
 
     override fun onCleared() {
         super.onCleared()
         timerJob?.cancel()
+        bellJob?.cancel()
+        stopBellPlayers()
         mediaPlayer?.release()
+    }
+
+    companion object {
+        // Bell decay is still audible at ~0.9s; striking there reads as a
+        // distinct second/third ring instead of one long ring.
+        const val BELL_INTERVAL_MS = 900L
     }
 }

@@ -40,6 +40,19 @@ struct SettingsScreen: View {
 
                     toggleRow(title: "Bell", subtitle: "Sound at every phase transition", keyPath: \.bellEnabled)
                     divider
+                    // Bell counts per transition — inert while Bell is off.
+                    settingRow(label: "Bells at round start", value: "\(viewModel.settings.startBellCount)") {
+                        editKey = "startBells"
+                    }
+                    .disabled(!viewModel.settings.bellEnabled)
+                    .opacity(viewModel.settings.bellEnabled ? 1 : 0.38)
+                    divider
+                    settingRow(label: "Bells at round end", value: "\(viewModel.settings.endBellCount)") {
+                        editKey = "endBells"
+                    }
+                    .disabled(!viewModel.settings.bellEnabled)
+                    .opacity(viewModel.settings.bellEnabled ? 1 : 0.38)
+                    divider
                     toggleRow(title: "End bell", subtitle: "Sound when all rounds are complete", keyPath: \.endBellEnabled)
                     divider
                     toggleRow(title: "Clapper", subtitle: "10s left in round at the end of the sound", keyPath: \.clapperEnabled)

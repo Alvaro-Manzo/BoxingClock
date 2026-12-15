@@ -12,6 +12,8 @@ struct SettingEditScreen: View {
     @State private var minutes: Int
     @State private var seconds: Int
     @State private var rounds: Int
+    @State private var startBellCount: Int
+    @State private var endBellCount: Int
 
     init(settingKey: String, viewModel: TimerViewModel) {
         self.settingKey = settingKey
@@ -33,6 +35,8 @@ struct SettingEditScreen: View {
             _seconds = State(initialValue: 0)
         }
         _rounds = State(initialValue: settings.rounds)
+        _startBellCount = State(initialValue: settings.startBellCount)
+        _endBellCount = State(initialValue: settings.endBellCount)
     }
 
     private var title: String {
@@ -41,6 +45,8 @@ struct SettingEditScreen: View {
         case "work": "Work"
         case "rest": "Rest"
         case "rounds": "Rounds"
+        case "startBells": "Bells at round start"
+        case "endBells": "Bells at round end"
         default: ""
         }
     }
@@ -52,6 +58,10 @@ struct SettingEditScreen: View {
                 TimePickerView(minutes: $minutes, seconds: $seconds)
             case "rounds":
                 RoundsPickerView(rounds: $rounds)
+            case "startBells":
+                BellsPickerView(label: "Bells at round start", count: $startBellCount)
+            case "endBells":
+                BellsPickerView(label: "Bells at round end", count: $endBellCount)
             default:
                 EmptyView()
             }
@@ -63,6 +73,8 @@ struct SettingEditScreen: View {
                 case "work": settings.workTime = minutes * 60 + seconds
                 case "rest": settings.restTime = minutes * 60 + seconds
                 case "rounds": settings.rounds = rounds
+                case "startBells": settings.startBellCount = startBellCount
+                case "endBells": settings.endBellCount = endBellCount
                 default: break
                 }
                 viewModel.updateSettings(settings)
@@ -131,6 +143,28 @@ struct RoundsPickerView: View {
                     Text(items[index])
                         .font(.system(size: 34, weight: .bold))
                         .tag(index)
+                }
+            }
+            .pickerStyle(.wheel)
+            .frame(width: 160, height: 200)
+        }
+    }
+}
+
+/// Bell strikes at a phase transition, 1...5.
+struct BellsPickerView: View {
+    let label: String
+    @Binding var count: Int
+
+    var body: some View {
+        VStack {
+            Text(label)
+                .font(.system(size: 20, weight: .bold))
+            Picker(label, selection: $count) {
+                ForEach(1...5, id: \.self) { value in
+                    Text("\(value)")
+                        .font(.system(size: 34, weight: .bold))
+                        .tag(value)
                 }
             }
             .pickerStyle(.wheel)
