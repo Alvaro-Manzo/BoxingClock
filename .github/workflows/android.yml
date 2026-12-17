@@ -8,6 +8,8 @@ name: Android
 # keystore), RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS and
 # RELEASE_KEY_PASSWORD to get a signed release APK. Without them the release
 # APK is unsigned (a signed debug APK is attached alongside).
+# DEBUG_KEYSTORE_B64 (optional): stable debug keystore so CI debug APKs
+# can update each other in place instead of failing with a package conflict.
 
 on:
   push:
@@ -47,6 +49,19 @@ jobs:
 
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --console=plain
+
+      # Decode the stable debug keystore when configured, so CI debug APKs
+      # share one signature and install as updates over each other.
+      - name: Decode stable debug keystore (optional)
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "${DEBUG_KEYSTORE_B64}" ]; then
+            echo "${DEBUG_KEYSTORE_B64}" | base64 --decode > "${RUNNER_TEMP}/debug.keystore"
+            echo "DEBUG_KEYSTORE_FILE=${RUNNER_TEMP}/debug.keystore" >> "${GITHUB_ENV}"
+          else
+            echo "No DEBUG_KEYSTORE_B64 secret — using the runner's ephemeral debug key."
+          fi
 
       - name: Assemble debug APK
         run: ./gradlew assembleDebug --console=plain
@@ -106,6 +121,19 @@ jobs:
             echo "RELEASE_KEYSTORE_FILE=${RUNNER_TEMP}/release.keystore" >> "${GITHUB_ENV}"
           else
             echo "No RELEASE_KEYSTORE_B64 secret — release APK will be unsigned."
+          fi
+
+      # Decode the stable debug keystore when configured, so CI debug APKs
+      # share one signature and install as updates over each other.
+      - name: Decode stable debug keystore (optional)
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "${DEBUG_KEYSTORE_B64}" ]; then
+            echo "${DEBUG_KEYSTORE_B64}" | base64 --decode > "${RUNNER_TEMP}/debug.keystore"
+            echo "DEBUG_KEYSTORE_FILE=${RUNNER_TEMP}/debug.keystore" >> "${GITHUB_ENV}"
+          else
+            echo "No DEBUG_KEYSTORE_B64 secret — using the runner's ephemeral debug key."
           fi
 
       - name: Assemble release + debug APKs

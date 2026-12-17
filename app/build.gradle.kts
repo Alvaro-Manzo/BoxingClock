@@ -11,8 +11,8 @@ android {
         applicationId = "com.antoinelabpixel.boxingclock"
         minSdk = 24
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.0.7"
+        versionCode = 8
+        versionName = "1.0.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -20,6 +20,21 @@ android {
     // set (GitHub Actions secrets). Without them the release APK is unsigned,
     // exactly as before.
     signingConfigs {
+        // Optional stable debug signing: GitHub Actions runners generate a
+        // fresh debug keystore per run, so CI debug APKs cannot update each
+        // other (signature mismatch). When DEBUG_KEYSTORE_FILE is set (the
+        // fork decodes it from a secret), every CI debug APK shares one
+        // signature and installs as an update. Without it, the default
+        // per-machine debug signing applies, as before.
+        getByName("debug") {
+            val debugStoreFile = System.getenv("DEBUG_KEYSTORE_FILE")
+            if (!debugStoreFile.isNullOrBlank()) {
+                storeFile = file(debugStoreFile)
+                storePassword = System.getenv("DEBUG_KEYSTORE_PASSWORD") ?: "android"
+                keyAlias = System.getenv("DEBUG_KEY_ALIAS") ?: "androiddebugkey"
+                keyPassword = System.getenv("DEBUG_KEY_PASSWORD") ?: "android"
+            }
+        }
         create("release") {
             val storeFilePath = System.getenv("RELEASE_KEYSTORE_FILE")
             if (!storeFilePath.isNullOrBlank()) {
