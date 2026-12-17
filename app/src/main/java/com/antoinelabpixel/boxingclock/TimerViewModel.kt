@@ -2,6 +2,8 @@ package com.antoinelabpixel.boxingclock
 
 import android.app.Application
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.MediaPlayer
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -36,6 +38,33 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
         .setUsage(AudioAttributes.USAGE_ALARM)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
+
+    // USAGE_ALARM is forced to the phone speaker/earpiece by Android, ignoring
+    // Bluetooth output. When a Bluetooth device is connected, route cues
+    // through the media stream instead — the same routing other timer apps
+    // use, so bells ring on the Bluetooth speaker/headphones. Without
+    // Bluetooth, keep the alarm stream (audible over music, own volume).
+    private val mediaAudioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+
+    private val audioManager: AudioManager
+        get() = getApplication<Application>().getSystemService(AudioManager::class.java)
+
+    private fun audioAttributesForCurrentOutput(): AudioAttributes =
+        if (isBluetoothOutputConnected()) mediaAudioAttributes else alarmAudioAttributes
+
+    private fun isBluetoothOutputConnected(): Boolean = try {
+        audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { device ->
+            device.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                device.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                device.type == AudioDeviceInfo.TYPE_BLE_SPEAKER ||
+                device.type == AudioDeviceInfo.TYPE_HEARING_AID
+        }
+    } catch (e: Exception) {
+        false
+    }
 
     private val _isMuted = MutableStateFlow(false)
     val isMuted: StateFlow<Boolean> = _isMuted.asStateFlow()
@@ -197,7 +226,7 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
         stopBellPlayers()
         try {
             mediaPlayer?.release()
-            mediaPlayer = MediaPlayer.create(getApplication(), resId, alarmAudioAttributes, 0)
+            mediaPlayer = MediaPlayer.create(getApplication(), resId, audioAttributesForCurrentOutput(), 0)
             mediaPlayer?.start()
         } catch (e: Exception) {
             // Handle error silently
@@ -222,7 +251,7 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun playBellStrike() {
         try {
-            val player = MediaPlayer.create(getApplication(), R.raw.bell, alarmAudioAttributes, 0)
+            val player = MediaPlayer.create(getApplication(), R.raw.bell, audioAttributesForCurrentOutput(), 0)
                 ?: return
             bellPlayers.add(player)
             player.setOnCompletionListener {

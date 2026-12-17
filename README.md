@@ -8,6 +8,7 @@ Simple Boxing clock / timer app that emphasizes readability. Built with Kotlin a
 - **3 preset slots** — switch instantly between training configurations
 - **Audio cues** — bell at each phase transition, clapper at 10s left, 30s reminder, end bell (each individually toggleable)
 - **Alarm stream audio** — sounds stay audible even while music is playing
+- **Bluetooth output** — when a Bluetooth speaker/headphones are connected, cues route through the media stream so they ring there instead of the phone speaker (Android forces the alarm stream to the speaker)
 - **Mute/unmute** button on the main screen
 - **Alarm volume** control in settings
 - **Screen stays on** while the timer is running
